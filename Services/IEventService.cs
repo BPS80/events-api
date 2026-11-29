@@ -1,13 +1,16 @@
 ﻿using EventsApi.Models;
+using EventsApi.DTOs;
 
 namespace EventsApi.Services;
 
 public interface IEventService
 {
-    IReadOnlyList<Event> GetAll(
+    PaginatedResult<Event> GetAll(
         string? title = null,
         DateTime? from = null,
-        DateTime? to = null);
+        DateTime? to = null,
+        int page = 1,
+        int pageSize = 10);
 
     Event? GetById(Guid id);
 

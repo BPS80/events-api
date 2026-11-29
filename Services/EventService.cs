@@ -1,5 +1,6 @@
 ﻿using EventsApi.Models;
 using EventsApi.Utilities;
+using EventsApi.DTOs;
 
 namespace EventsApi.Services;
 
@@ -8,11 +9,16 @@ public class EventService : IEventService
     private readonly List<Event> _events = new();
     private readonly object _lock = new();
 
-    public IReadOnlyList<Event> GetAll(
+    public PaginatedResult<Event> GetAll(
         string? title = null,
         DateTime? from = null,
-        DateTime? to = null)
+        DateTime? to = null,
+        int page = 1,
+        int pageSize = 10)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+
         lock (_lock)
         {
             IEnumerable<Event> query = _events;
@@ -35,7 +41,14 @@ public class EventService : IEventService
                 query = query.Where(e => e.EndAt <= toUtc);
             }
 
-            return query.Select(Copy).ToList();
+            var totalCount = query.Count();
+            var offset = ((long)page - 1) * pageSize;
+
+            IReadOnlyList<Event> items = offset >= totalCount
+                ? Array.Empty<Event>()
+                : query.Skip((int)offset).Take(pageSize).Select(Copy).ToList();
+
+            return new PaginatedResult<Event>(totalCount, items, page);
         }
     }
 

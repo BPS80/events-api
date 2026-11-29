@@ -18,9 +18,12 @@ public class EventsController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(List<EventResponse>), StatusCodes.Status200OK)]
-    public ActionResult<List<EventResponse>> GetAll()
+    public ActionResult<List<EventResponse>> GetAll(
+        [FromQuery] string? title = null,
+        [FromQuery] DateTime? from = null,
+        [FromQuery] DateTime? to = null)
     {
-        var events = _eventService.GetAll()
+        var events = _eventService.GetAll(title, from, to)
             .Select(ToResponse)
             .ToList();
 

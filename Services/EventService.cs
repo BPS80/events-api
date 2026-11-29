@@ -1,4 +1,5 @@
 ﻿using EventsApi.Models;
+using EventsApi.Utilities;
 
 namespace EventsApi.Services;
 
@@ -7,11 +8,34 @@ public class EventService : IEventService
     private readonly List<Event> _events = new();
     private readonly object _lock = new();
 
-    public IReadOnlyList<Event> GetAll()
+    public IReadOnlyList<Event> GetAll(
+        string? title = null,
+        DateTime? from = null,
+        DateTime? to = null)
     {
         lock (_lock)
         {
-            return _events.Select(Copy).ToList();
+            IEnumerable<Event> query = _events;
+
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                query = query.Where(e =>
+                    e.Title.Contains(title, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (from is DateTime fromDate)
+            {
+                var fromUtc = DateTimeNormalizer.ToUtc(fromDate);
+                query = query.Where(e => e.StartAt >= fromUtc);
+            }
+
+            if (to is DateTime toDate)
+            {
+                var toUtc = DateTimeNormalizer.ToUtc(toDate);
+                query = query.Where(e => e.EndAt <= toUtc);
+            }
+
+            return query.Select(Copy).ToList();
         }
     }
 

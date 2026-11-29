@@ -86,6 +86,13 @@ public class EventService : IEventService
                 return false;
             }
 
+            if (updatedEvent.EndAt <= updatedEvent.StartAt)
+            {
+                throw new ArgumentException(
+                    "Дата окончания должна быть позже даты начала.",
+                    nameof(updatedEvent));
+            }
+
             existingEvent.Title = updatedEvent.Title;
             existingEvent.Description = updatedEvent.Description;
             existingEvent.StartAt = updatedEvent.StartAt;

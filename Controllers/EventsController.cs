@@ -2,6 +2,7 @@
 using EventsApi.Models;
 using EventsApi.Services;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace EventsApi.Controllers;
 
@@ -17,14 +18,21 @@ public class EventsController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(List<EventResponse>), StatusCodes.Status200OK)]
-    public ActionResult<List<EventResponse>> GetAll()
+    [ProducesResponseType(typeof(PaginatedResult<EventResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public ActionResult<PaginatedResult<EventResponse>> GetAll(
+        [FromQuery] string? title = null,
+        [FromQuery] DateTime? from = null,
+        [FromQuery] DateTime? to = null,
+        [FromQuery, Range(1, int.MaxValue)] int page = 1,
+        [FromQuery, Range(1, int.MaxValue)] int pageSize = 10)
     {
-        var events = _eventService.GetAll()
-            .Select(ToResponse)
-            .ToList();
+        var result = _eventService.GetAll(title, from, to, page, pageSize);
 
-        return Ok(events);
+        return Ok(new PaginatedResult<EventResponse>(
+            result.TotalCount,
+            result.Items.Select(ToResponse).ToList(),
+            result.Page));
     }
 
     [HttpGet("{id:guid}")]

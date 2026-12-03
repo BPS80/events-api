@@ -1,6 +1,7 @@
 ﻿using EventsApi.Models;
 using EventsApi.Utilities;
 using EventsApi.DTOs;
+using EventsApi.Exceptions;
 
 namespace EventsApi.Services;
 
@@ -16,8 +17,15 @@ public class EventService : IEventService
         int page = 1,
         int pageSize = 10)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        if (page < 1)
+        {
+            throw new EventValidationException("Номер страницы должен быть не меньше 1.");
+        }
+
+        if (pageSize < 1)
+        {
+            throw new EventValidationException("Размер страницы должен быть не меньше 1.");
+        }
 
         lock (_lock)
         {
@@ -88,9 +96,7 @@ public class EventService : IEventService
 
             if (updatedEvent.EndAt <= updatedEvent.StartAt)
             {
-                throw new ArgumentException(
-                    "Дата окончания должна быть позже даты начала.",
-                    nameof(updatedEvent));
+                throw new EventValidationException("Дата окончания должна быть позже даты начала.");
             }
 
             existingEvent.Title = updatedEvent.Title;

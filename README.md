@@ -169,7 +169,7 @@ Id не передаётся в теле запроса:
 }
 ```
 
-Глобальный middleware преобразует `ArgumentException` и его наследников
+Глобальный middleware преобразует `EventValidationException`
 в `400 Bad Request`, а `KeyNotFoundException` — в `404 Not Found`.
 В обоих случаях `detail` содержит сообщение исключения. Для остальных
 исключений middleware возвращает `500 Internal Server Error` с общим

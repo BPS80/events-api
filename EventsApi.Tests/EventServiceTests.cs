@@ -1,5 +1,6 @@
 using EventsApi.Models;
 using EventsApi.Services;
+using EventsApi.Exceptions;
 
 namespace EventsApi.Tests;
 
@@ -257,7 +258,9 @@ public class EventServiceTests
         var error = Record.Exception(() => { service.Update(created.Id, changes); });
 
         // Assert
-        Assert.Equal("updatedEvent", Assert.IsType<ArgumentException>(error).ParamName);
+        Assert.Equal(
+            "Дата окончания должна быть позже даты начала.",
+            Assert.IsType<EventValidationException>(error).Message);
         var stored = Assert.Single(service.GetAll().Items);
         Assert.Equal(created.Id, stored.Id);
         Assert.Equal(created.Title, stored.Title);

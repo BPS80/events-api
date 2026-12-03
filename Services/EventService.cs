@@ -1,6 +1,7 @@
 ﻿using EventsApi.Models;
 using EventsApi.Utilities;
 using EventsApi.DTOs;
+using EventsApi.Exceptions;
 
 namespace EventsApi.Services;
 
@@ -16,8 +17,15 @@ public class EventService : IEventService
         int page = 1,
         int pageSize = 10)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        if (page < 1)
+        {
+            throw new EventValidationException("Номер страницы должен быть не меньше 1.");
+        }
+
+        if (pageSize < 1)
+        {
+            throw new EventValidationException("Размер страницы должен быть не меньше 1.");
+        }
 
         lock (_lock)
         {
@@ -67,6 +75,7 @@ public class EventService : IEventService
         lock (_lock)
         {
             var createdEvent = Copy(newEvent);
+            ValidateDates(createdEvent.StartAt, createdEvent.EndAt);
             createdEvent.Id = Guid.NewGuid();
 
             _events.Add(createdEvent);
@@ -86,12 +95,7 @@ public class EventService : IEventService
                 return false;
             }
 
-            if (updatedEvent.EndAt <= updatedEvent.StartAt)
-            {
-                throw new ArgumentException(
-                    "Дата окончания должна быть позже даты начала.",
-                    nameof(updatedEvent));
-            }
+            ValidateDates(updatedEvent.StartAt, updatedEvent.EndAt);
 
             existingEvent.Title = updatedEvent.Title;
             existingEvent.Description = updatedEvent.Description;
@@ -107,6 +111,14 @@ public class EventService : IEventService
         lock (_lock)
         {
             return _events.RemoveAll(e => e.Id == id) > 0;
+        }
+    }
+
+    private static void ValidateDates(DateTime startAt, DateTime endAt)
+    {
+        if (endAt <= startAt)
+        {
+            throw new EventValidationException("Дата окончания должна быть позже даты начала.");
         }
     }
 

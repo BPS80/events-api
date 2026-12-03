@@ -1,5 +1,7 @@
 ﻿namespace EventsApi.Middleware;
 
+using EventsApi.Exceptions;
+
 public sealed class ExceptionHandlingMiddleware(
     RequestDelegate next,
     ILogger<ExceptionHandlingMiddleware> logger)
@@ -33,7 +35,7 @@ public sealed class ExceptionHandlingMiddleware(
     {
         return exception switch
         {
-            ArgumentException => (StatusCodes.Status400BadRequest, "Некорректный запрос", exception.Message),
+            EventValidationException => (StatusCodes.Status400BadRequest, "Некорректный запрос", exception.Message),
             KeyNotFoundException => (StatusCodes.Status404NotFound, "Ресурс не найден", exception.Message),
             _ => (StatusCodes.Status500InternalServerError, "Внутренняя ошибка сервера",
                 "При обработке запроса произошла непредвиденная ошибка.")

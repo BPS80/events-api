@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EventsApi.Middleware;
+using EventsApi.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,17 +10,15 @@ namespace EventsApi.Tests;
 public class ExceptionHandlingMiddlewareTests
 {
     [Theory]
-    [InlineData(typeof(ArgumentException), 400, "Проверочное сообщение")]
-    [InlineData(typeof(ArgumentOutOfRangeException), 400, "Проверочное сообщение")]
+    [InlineData(typeof(EventValidationException), 400, "Проверочное сообщение")]
+    [InlineData(typeof(ArgumentNullException), 500, "При обработке запроса произошла непредвиденная ошибка.")]
     [InlineData(typeof(KeyNotFoundException), 404, "Проверочное сообщение")]
     [InlineData(typeof(InvalidOperationException), 500, "При обработке запроса произошла непредвиденная ошибка.")]
     public async Task InvokeAsync_ReturnsProblemDetails(
         Type exceptionType, int expectedStatus, string expectedDetail)
     {
         // Arrange
-        var exception = exceptionType == typeof(ArgumentOutOfRangeException)
-            ? new ArgumentOutOfRangeException(paramName: null, message: "Проверочное сообщение")
-            : (Exception)Activator.CreateInstance(exceptionType, "Проверочное сообщение")!;
+        var exception = (Exception)Activator.CreateInstance(exceptionType, "Проверочное сообщение")!;
         using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
         using var body = new MemoryStream();
         var context = new DefaultHttpContext { RequestServices = services };

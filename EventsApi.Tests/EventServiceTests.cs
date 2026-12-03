@@ -1,5 +1,6 @@
 using EventsApi.Models;
 using EventsApi.Services;
+using EventsApi.Exceptions;
 
 namespace EventsApi.Tests;
 
@@ -143,6 +144,40 @@ public class EventServiceTests
     }
 
     [Fact]
+    public void Delete_ReturnsFalseAndKeepsEventsWhenIdDoesNotExist()
+    {
+        // Arrange
+        var service = new EventService();
+        var existing = service.Create(CreateEvent("Семинар"));
+        var missingId = Guid.NewGuid();
+
+        // Act
+        var deleted = service.Delete(missingId);
+
+        // Assert
+        Assert.False(deleted);
+        Assert.Equal(existing.Id, Assert.Single(service.GetAll().Items).Id);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void GetAll_IgnoresEmptyOrWhitespaceTitle(string title)
+    {
+        // Arrange
+        var service = new EventService();
+        var meeting = service.Create(CreateEvent("Встреча C#"));
+        var seminar = service.Create(CreateEvent("Семинар"));
+
+        // Act
+        var result = service.GetAll(title: title);
+
+        // Assert
+        Assert.Equal(2, result.TotalCount);
+        Assert.Equal(new[] { meeting.Id, seminar.Id }, result.Items.Select(item => item.Id));
+    }
+
+    [Fact]
     public void GetAll_FiltersTitleByPartialMatchIgnoringCase()
     {
         // Arrange
@@ -257,12 +292,33 @@ public class EventServiceTests
         var error = Record.Exception(() => { service.Update(created.Id, changes); });
 
         // Assert
-        Assert.Equal("updatedEvent", Assert.IsType<ArgumentException>(error).ParamName);
+        Assert.Equal(
+            "Дата окончания должна быть позже даты начала.",
+            Assert.IsType<EventValidationException>(error).Message);
         var stored = Assert.Single(service.GetAll().Items);
         Assert.Equal(created.Id, stored.Id);
         Assert.Equal(created.Title, stored.Title);
         Assert.Equal(created.StartAt, stored.StartAt);
         Assert.Equal(created.EndAt, stored.EndAt);
+    }
+
+    [Theory]
+    [InlineData(9)]
+    [InlineData(10)]
+    public void Create_RejectsEndAtNotAfterStartAtWithoutStoringEvent(int endHour)
+    {
+        // Arrange
+        var service = new EventService();
+        var newEvent = CreateEvent("Семинар", endHour: endHour);
+
+        // Act
+        var error = Record.Exception(() => { service.Create(newEvent); });
+
+        // Assert
+        Assert.Equal(
+            "Дата окончания должна быть позже даты начала.",
+            Assert.IsType<EventValidationException>(error).Message);
+        Assert.Empty(service.GetAll().Items);
     }
 
     private static Event CreateEvent(string title, int startHour = 10, int endHour = 11)

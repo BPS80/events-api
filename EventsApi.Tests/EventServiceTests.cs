@@ -268,6 +268,25 @@ public class EventServiceTests
         Assert.Equal(created.EndAt, stored.EndAt);
     }
 
+    [Theory]
+    [InlineData(9)]
+    [InlineData(10)]
+    public void Create_RejectsEndAtNotAfterStartAtWithoutStoringEvent(int endHour)
+    {
+        // Arrange
+        var service = new EventService();
+        var newEvent = CreateEvent("Семинар", endHour: endHour);
+
+        // Act
+        var error = Record.Exception(() => { service.Create(newEvent); });
+
+        // Assert
+        Assert.Equal(
+            "Дата окончания должна быть позже даты начала.",
+            Assert.IsType<EventValidationException>(error).Message);
+        Assert.Empty(service.GetAll().Items);
+    }
+
     private static Event CreateEvent(string title, int startHour = 10, int endHour = 11)
     {
         return new Event

@@ -75,6 +75,7 @@ public class EventService : IEventService
         lock (_lock)
         {
             var createdEvent = Copy(newEvent);
+            ValidateDates(createdEvent.StartAt, createdEvent.EndAt);
             createdEvent.Id = Guid.NewGuid();
 
             _events.Add(createdEvent);
@@ -94,10 +95,7 @@ public class EventService : IEventService
                 return false;
             }
 
-            if (updatedEvent.EndAt <= updatedEvent.StartAt)
-            {
-                throw new EventValidationException("Дата окончания должна быть позже даты начала.");
-            }
+            ValidateDates(updatedEvent.StartAt, updatedEvent.EndAt);
 
             existingEvent.Title = updatedEvent.Title;
             existingEvent.Description = updatedEvent.Description;
@@ -113,6 +111,14 @@ public class EventService : IEventService
         lock (_lock)
         {
             return _events.RemoveAll(e => e.Id == id) > 0;
+        }
+    }
+
+    private static void ValidateDates(DateTime startAt, DateTime endAt)
+    {
+        if (endAt <= startAt)
+        {
+            throw new EventValidationException("Дата окончания должна быть позже даты начала.");
         }
     }
 

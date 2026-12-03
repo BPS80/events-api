@@ -144,6 +144,40 @@ public class EventServiceTests
     }
 
     [Fact]
+    public void Delete_ReturnsFalseAndKeepsEventsWhenIdDoesNotExist()
+    {
+        // Arrange
+        var service = new EventService();
+        var existing = service.Create(CreateEvent("Семинар"));
+        var missingId = Guid.NewGuid();
+
+        // Act
+        var deleted = service.Delete(missingId);
+
+        // Assert
+        Assert.False(deleted);
+        Assert.Equal(existing.Id, Assert.Single(service.GetAll().Items).Id);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void GetAll_IgnoresEmptyOrWhitespaceTitle(string title)
+    {
+        // Arrange
+        var service = new EventService();
+        var meeting = service.Create(CreateEvent("Встреча C#"));
+        var seminar = service.Create(CreateEvent("Семинар"));
+
+        // Act
+        var result = service.GetAll(title: title);
+
+        // Assert
+        Assert.Equal(2, result.TotalCount);
+        Assert.Equal(new[] { meeting.Id, seminar.Id }, result.Items.Select(item => item.Id));
+    }
+
+    [Fact]
     public void GetAll_FiltersTitleByPartialMatchIgnoringCase()
     {
         // Arrange

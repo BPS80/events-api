@@ -297,3 +297,5 @@ dotnet test EventsApi.slnx
 через [PR №4](https://github.com/BPS80/events-api/pull/4).
 
 Третий спринт разработан в ветке `sprint-3`.
+Изменения представлены в [PR №5](https://github.com/BPS80/events-api/pull/5)
+из `sprint-3` в `main`.

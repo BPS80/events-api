@@ -63,6 +63,16 @@ public class EventsController : ControllerBase
             ToResponse(createdEvent));
     }
 
+    [HttpPost("{id:guid}/book")]
+    [ProducesResponseType(typeof(BookingInfo), StatusCodes.Status202Accepted)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<BookingInfo>> Book(Guid id, [FromServices] IBookingService bookingService)
+    {
+        var booking = await bookingService.CreateBookingAsync(id);
+
+        return AcceptedAtRoute(BookingsController.GetByIdRoute, new { id = booking.Id }, booking);
+    }
+
     [HttpPut("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
